@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-label="agy connect: talk to your Antigravity agents from anywhere">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+    <radialGradient id="glow" cx="78%" cy="50%" r="45%">
+      <stop offset="0" stop-color="#b6ff3b" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#b6ff3b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="440" rx="20" fill="#07070a"/>
+  <rect width="1280" height="440" rx="20" fill="url(#dots)"/>
+  <rect width="1280" height="440" rx="20" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1279" height="439" rx="20" fill="none" stroke="#b6ff3b" stroke-opacity="0.35"/>
+
+  <!-- left: wordmark -->
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="72" y="84" width="196" height="30" rx="15" fill="#b6ff3b" fill-opacity="0.10" stroke="#b6ff3b" stroke-opacity="0.45"/>
+    <circle cx="92" cy="99" r="4" fill="#b6ff3b"/>
+    <text x="104" y="104" font-size="14" font-weight="600" fill="#d8ff9c" letter-spacing="0.3">for Google Antigravity</text>
+
+    <text x="68" y="196" font-size="88" font-weight="800" letter-spacing="-3" fill="#f4f4f5">agy<tspan fill="#b6ff3b" dx="18">connect</tspan></text>
+
+    <text x="72" y="244" font-size="22" fill="#a1a1aa">Read, watch and talk to your Antigravity agents</text>
+    <text x="72" y="274" font-size="22" fill="#a1a1aa">from any terminal, script or AI harness.</text>
+  </g>
+
+  <g font-family="'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="17">
+    <rect x="72" y="314" width="512" height="48" rx="10" fill="#111114" stroke="#27272a"/>
+    <text x="92" y="344" fill="#71717a">$</text>
+    <text x="112" y="344" fill="#f4f4f5">agy-connect ask <tspan fill="#b6ff3b">latest</tspan> <tspan fill="#d4d4d8">"ship it?"</tspan></text>
+  </g>
+
+  <!-- right: harnesses -> antigravity -->
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600">
+    <g stroke="#b6ff3b" stroke-width="2" fill="none" stroke-dasharray="6 7" stroke-linecap="round" stroke-opacity="0.8">
+      <path d="M836 120 C 900 120, 900 220, 958 220"/>
+      <path d="M836 220 L 958 220"/>
+      <path d="M836 320 C 900 320, 900 220, 958 220"/>
+    </g>
+    <g fill="#111114" stroke="#3f3f46">
+      <rect x="676" y="96" width="160" height="48" rx="12"/>
+      <rect x="676" y="196" width="160" height="48" rx="12"/>
+      <rect x="676" y="296" width="160" height="48" rx="12"/>
+    </g>
+    <text x="756" y="126" text-anchor="middle" fill="#e4e4e7">Claude Code</text>
+    <text x="756" y="226" text-anchor="middle" fill="#e4e4e7">Codex · Cursor</text>
+    <text x="756" y="326" text-anchor="middle" fill="#e4e4e7">any shell / MCP</text>
+
+    <circle cx="1076" cy="220" r="96" fill="#b6ff3b" fill-opacity="0.18" filter="url(#soft)"/>
+    <rect x="958" y="132" width="236" height="176" rx="22" fill="#0d0d10" stroke="#b6ff3b" stroke-width="1.5"/>
+    <text x="1076" y="172" text-anchor="middle" font-size="18" fill="#f4f4f5">Antigravity</text>
+    <g font-size="13" font-weight="500">
+      <rect x="982" y="190" width="188" height="28" rx="8" fill="#18181b"/>
+      <circle cx="998" cy="204" r="4" fill="#b6ff3b"/>
+      <text x="1010" y="209" fill="#d4d4d8">agent · running</text>
+      <rect x="982" y="224" width="188" height="28" rx="8" fill="#18181b"/>
+      <circle cx="998" cy="238" r="4" fill="none" stroke="#71717a" stroke-width="1.5"/>
+      <text x="1010" y="243" fill="#a1a1aa">agent · idle</text>
+      <rect x="982" y="258" width="188" height="28" rx="8" fill="#18181b"/>
+      <circle cx="998" cy="272" r="4" fill="none" stroke="#71717a" stroke-width="1.5"/>
+      <text x="1010" y="277" fill="#a1a1aa">agent · idle</text>
+    </g>
+  </g>
+</svg>
