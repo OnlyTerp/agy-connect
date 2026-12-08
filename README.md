@@ -3,10 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img alt="python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-b6ff3b?style=flat-square&labelColor=111114"></a>
-  <img alt="zero dependencies" src="https://img.shields.io/badge/dependencies-0-b6ff3b?style=flat-square&labelColor=111114">
-  <a href="#use-it-from-any-ai-harness-mcp"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-b6ff3b?style=flat-square&labelColor=111114"></a>
-  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-b6ff3b?style=flat-square&labelColor=111114"></a>
+  <img src="assets/badges.svg" alt="python 3.9+ · 0 dependencies · MCP server · MIT license" height="26">
 </p>
 
 ---

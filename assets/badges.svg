@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 446 26" width="446" height="26" role="img" aria-label="python 3.9+, 0 dependencies, MCP server, MIT license">
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#a1a1aa">
+    <g fill="#111114" stroke="#3f3f46">
+      <rect x="0.5" y="0.5" width="99" height="25" rx="12.5"/>
+      <rect x="108.5" y="0.5" width="121" height="25" rx="12.5"/>
+      <rect x="238.5" y="0.5" width="99" height="25" rx="12.5"/>
+      <rect x="346.5" y="0.5" width="99" height="25" rx="12.5"/>
+    </g>
+    <text x="50" y="17">python <tspan fill="#b6ff3b">3.9+</tspan></text>
+    <text x="169" y="17">dependencies <tspan fill="#b6ff3b">0</tspan></text>
+    <text x="288" y="17">MCP <tspan fill="#b6ff3b">server</tspan></text>
+    <text x="396" y="17">license <tspan fill="#b6ff3b">MIT</tspan></text>
+  </g>
+</svg>
