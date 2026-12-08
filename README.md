@@ -25,7 +25,7 @@ Antigravity agents live inside the Antigravity app. Apart from ACP, nothing outs
 Messages go through Antigravity's own agent-to-agent messaging, the same path its agents use to talk to each other. The receiving agent sees a normal inbound message with your sender name on it, handles it in its own context, and replies in its conversation.
 
 <p align="center">
-  <img src="assets/demo.svg" alt="agy-connect ls, ask, read and send in a terminal" width="88%">
+  <img src="assets/demo.svg" alt="A terminal session: agy-connect ls, ask, read and send" width="88%">
 </p>
 
 ## Install
@@ -115,6 +115,25 @@ Antigravity agents can run shell commands, so they can use `agy-connect` too: to
 To message another agent, run: agy-connect send <conversation> --from <your name> "<text>"
 ```
 
+## Use it from Python
+
+```python
+from agy_connect import Agy
+
+agy = Agy()                                   # connects to the running app
+for conv in agy.conversations()[:5]:
+    print(conv["id"][:8], conv["status"], conv["title"])
+
+answer = agy.ask("passkeys", "where are we? one line", sender="my-script")
+print(answer["reply"])
+
+for event in agy.watch("latest"):             # finished steps, as they happen
+    if event.get("role") == "agent":
+        print(event["text"])
+```
+
+[`examples/notify_when_idle.py`](examples/notify_when_idle.py) waits for an agent to finish and prints its last reply.
+
 ## How it works
 
 ```mermaid
@@ -126,7 +145,7 @@ flowchart LR
   LS --> A2[agent]
 ```
 
-1. A running Antigravity app writes `~/.gemini/antigravity/daemon/hub_<port>.json` with its language server's pid, local port and a CSRF token. agy-connect picks the newest one whose process is still alive.
+1. A running Antigravity language server writes `~/.gemini/<product>/daemon/hub_<port>.json` with its pid, local port and a CSRF token (`antigravity` is the desktop app). agy-connect uses the ones whose process is still alive and prefers the app.
 2. Reads are JSON calls to that language server on `127.0.0.1` (`GetAllCascadeTrajectories`, `GetCascadeTrajectorySteps`).
 3. Writes run the app's own bundled `language_server agentapi` command, the interface Antigravity uses for messages between its agents.
 
@@ -142,10 +161,15 @@ flowchart LR
 
 | Platform | Status |
 |---|---|
-| Windows | Tested against the Antigravity app (language server 2.36.0) |
-| macOS, Linux | Discovery implemented (process checks, binary located from the running process), not yet tested against a real install. Reports and PRs welcome. |
+| Windows | Tested against the Antigravity app (language server 2.36.0). |
+| Linux | Not tested by us. The same descriptor file and `resources/bin/language_server` layout are [reported on Linux](https://github.com/bernardopg/AiOverviewControl/issues/140), and the process checks run in CI. |
+| macOS | Not tested against a real install; the process checks run in CI. |
 
-If the binary is not found automatically, set `AGY_LS_EXE` to the path of Antigravity's `language_server` binary. `AGY_HOME` overrides `~/.gemini/antigravity`.
+Reports and PRs from macOS and Linux are welcome: `agy-connect doctor` tells you in one line whether it works.
+
+If the binary is not found automatically, set `AGY_LS_EXE` to the path of Antigravity's `language_server` binary.
+
+**More than one language server.** The `agy` CLI and other Antigravity products run their own. `agy-connect doctor` lists them; pick one with `--hub NAME|PORT` or `AGY_CONNECT_HUB`, for example `agy-connect --hub antigravity-cli ls`. The desktop app is the default.
 
 ## Troubleshooting
 

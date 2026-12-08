@@ -1,4 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="Terminal: agy-connect ls, ask, read and send">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="Terminal session: agy-connect ls, ask, read and send">
+  <style>
+    .t > g { animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: steps(36, end); }
+    .cur { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes k0{0%,3.33%{clip-path:inset(-20% 100% -20% 0)}10.00%,100%{clip-path:inset(-20% 0 -20% 0)}}
+    @keyframes k1{0%,12.22%{opacity:0}12.50%,100%{opacity:1}}
+    @keyframes k2{0%,20.00%{clip-path:inset(-20% 100% -20% 0)}34.44%,100%{clip-path:inset(-20% 0 -20% 0)}}
+    @keyframes k3{0%,42.22%{opacity:0}42.50%,100%{opacity:1}}
+    @keyframes k4{0%,50.00%{clip-path:inset(-20% 100% -20% 0)}57.22%,100%{clip-path:inset(-20% 0 -20% 0)}}
+    @keyframes k5{0%,59.44%{opacity:0}59.72%,100%{opacity:1}}
+    @keyframes k6{0%,67.78%{clip-path:inset(-20% 100% -20% 0)}81.11%,100%{clip-path:inset(-20% 0 -20% 0)}}
+    @keyframes k7{0%,83.33%{opacity:0}83.61%,100%{opacity:1}}
+    @keyframes k8{0%,85.56%{opacity:0}85.83%,100%{opacity:1}}
+    @media (prefers-reduced-motion: reduce) { .t > g, .cur { animation: none; } }
+  </style>
   <rect width="960" height="560" rx="14" fill="#0b0b0e"/>
   <rect x="0.5" y="0.5" width="959" height="559" rx="14" fill="none" stroke="#27272a"/>
   <path d="M0 14 a14 14 0 0 1 14 -14 h932 a14 14 0 0 1 14 14 v26 h-960 z" fill="#131317"/>
@@ -7,31 +22,15 @@
   <circle cx="64" cy="20" r="6" fill="#3f3f46"/>
   <text x="480" y="25" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#71717a">claude-code · ~/app</text>
 
-  <g font-family="'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#d4d4d8">
-    <text x="28" y="76"><tspan fill="#71717a">$</tspan> agy-connect ls --limit 3</text>
-    <g fill="#71717a">
-      <text x="46" y="102">ID</text><text x="136" y="102">STATUS</text><text x="300" y="102" text-anchor="end">STEPS</text>
-      <text x="324" y="102">UPDATED</text><text x="424" y="102">TITLE</text>
-    </g>
-    <text x="46" y="126" fill="#b6ff3b">4f2a91c0</text><text x="136" y="126" fill="#b6ff3b">● running</text>
-    <text x="300" y="126" text-anchor="end">212</text><text x="324" y="126" fill="#71717a">just now</text><text x="424" y="126">Migrate auth to passkeys</text>
-    <text x="46" y="148" fill="#b6ff3b">b81e07d3</text><text x="136" y="148" fill="#71717a">○ idle</text>
-    <text x="300" y="148" text-anchor="end">64</text><text x="324" y="148" fill="#71717a">3m ago</text><text x="424" y="148">Fix flaky checkout test</text>
-    <text x="46" y="170" fill="#b6ff3b">0c9d5e11</text><text x="136" y="170" fill="#71717a">○ idle</text>
-    <text x="300" y="170" text-anchor="end">418</text><text x="324" y="170" fill="#71717a">1h ago</text><text x="424" y="170">Landing page polish</text>
-
-    <text x="28" y="214"><tspan fill="#71717a">$</tspan> agy-connect ask passkeys --from claude-code "where are we? one line"</text>
-    <text x="28" y="240">Passkeys work behind a flag; 3 of 4 flows pass, recovery flow is next.</text>
-
-    <text x="28" y="286"><tspan fill="#71717a">$</tspan> agy-connect read passkeys --last 2</text>
-    <text x="28" y="314"><tspan fill="#b6ff3b">▍</tspan><tspan font-weight="700" fill="#f4f4f5">Migrate auth to passkeys</tspan><tspan fill="#71717a" dx="14">4f2a91c0 · 216 steps</tspan><tspan fill="#71717a" dx="14">○ idle</tspan></text>
-    <text x="28" y="350"><tspan fill="#ffaf00">✉</tspan><tspan font-weight="700" fill="#ffaf00" dx="9">claude-code → agent</tspan><tspan fill="#71717a" dx="14">14:02:11</tspan></text>
-    <text x="55" y="372">where are we? one line</text>
-    <text x="28" y="408"><tspan fill="#87afff">◆</tspan><tspan font-weight="700" fill="#87afff" dx="9">agent</tspan><tspan fill="#71717a" dx="14">14:02:20</tspan></text>
-    <text x="55" y="430">Passkeys work behind a flag; 3 of 4 flows pass, recovery flow is next.</text>
-
-    <text x="28" y="476"><tspan fill="#71717a">$</tspan> agy-connect send passkeys --from claude-code "API types are in src/auth/types.ts"</text>
-    <text x="28" y="502"><tspan fill="#b6ff3b">✓</tspan> sent 112 chars to <tspan font-weight="700" fill="#f4f4f5">Migrate auth to passkeys</tspan><tspan fill="#71717a" dx="9">4f2a91c0</tspan></text>
-    <text x="28" y="534"><tspan fill="#71717a">$</tspan> <tspan fill="#b6ff3b">▌</tspan></text>
+  <g class="t" font-family="'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#d4d4d8">
+    <g style="animation-name:k0"><text x="28" y="76"><tspan fill="#71717a">$</tspan> agy-connect ls --limit 3</text></g>
+    <g style="animation-name:k1"><g fill="#71717a"><text x="46" y="102">ID</text><text x="136" y="102">STATUS</text><text x="300" y="102" text-anchor="end">STEPS</text><text x="324" y="102">UPDATED</text><text x="424" y="102">TITLE</text></g><text x="46" y="126" fill="#b6ff3b">4f2a91c0</text><text x="136" y="126" fill="#b6ff3b">● running</text><text x="300" y="126" text-anchor="end">212</text><text x="324" y="126" fill="#71717a">just now</text><text x="424" y="126">Migrate auth to passkeys</text><text x="46" y="148" fill="#b6ff3b">b81e07d3</text><text x="136" y="148" fill="#71717a">○ idle</text><text x="300" y="148" text-anchor="end">64</text><text x="324" y="148" fill="#71717a">3m ago</text><text x="424" y="148">Fix flaky checkout test</text><text x="46" y="170" fill="#b6ff3b">0c9d5e11</text><text x="136" y="170" fill="#71717a">○ idle</text><text x="300" y="170" text-anchor="end">418</text><text x="324" y="170" fill="#71717a">1h ago</text><text x="424" y="170">Landing page polish</text></g>
+    <g style="animation-name:k2"><text x="28" y="214"><tspan fill="#71717a">$</tspan> agy-connect ask passkeys --from claude-code "where are we? one line"</text></g>
+    <g style="animation-name:k3"><text x="28" y="240">Passkeys work behind a flag; 3 of 4 flows pass, recovery flow is next.</text></g>
+    <g style="animation-name:k4"><text x="28" y="286"><tspan fill="#71717a">$</tspan> agy-connect read passkeys --last 2</text></g>
+    <g style="animation-name:k5"><text x="28" y="314"><tspan fill="#b6ff3b">▍</tspan><tspan font-weight="700" fill="#f4f4f5">Migrate auth to passkeys</tspan><tspan fill="#71717a" dx="14">4f2a91c0 · 216 steps</tspan><tspan fill="#71717a" dx="14">○ idle</tspan></text><text x="28" y="350"><tspan fill="#ffaf00">✉</tspan><tspan font-weight="700" fill="#ffaf00" dx="9">claude-code → agent</tspan><tspan fill="#71717a" dx="14">14:02:11</tspan></text><text x="55" y="372">where are we? one line</text><text x="28" y="408"><tspan fill="#87afff">◆</tspan><tspan font-weight="700" fill="#87afff" dx="9">agent</tspan><tspan fill="#71717a" dx="14">14:02:20</tspan></text><text x="55" y="430">Passkeys work behind a flag; 3 of 4 flows pass, recovery flow is next.</text></g>
+    <g style="animation-name:k6"><text x="28" y="476"><tspan fill="#71717a">$</tspan> agy-connect send passkeys --from claude-code "API types are in src/auth/types.ts"</text></g>
+    <g style="animation-name:k7"><text x="28" y="502"><tspan fill="#b6ff3b">✓</tspan> sent 112 chars to <tspan font-weight="700" fill="#f4f4f5">Migrate auth to passkeys</tspan><tspan fill="#71717a" dx="9">4f2a91c0</tspan></text></g>
+    <g style="animation-name:k8"><text x="28" y="534"><tspan fill="#71717a">$</tspan> <tspan fill="#b6ff3b" class="cur">▌</tspan></text></g>
   </g>
 </svg>

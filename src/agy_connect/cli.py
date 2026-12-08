@@ -13,7 +13,7 @@ import threading
 from typing import List, Optional
 
 from . import __version__
-from .core import LATEST, Agy, AgyError
+from .core import LATEST, Agy, AgyError, discover, discover_all
 
 # --------------------------------------------------------------------------- style
 
@@ -278,12 +278,16 @@ def cmd_doctor(agy: Agy, a) -> None:
     convs = agy.conversations()
     running = sum(c["status"] != "IDLE" for c in convs)
     exe = os.environ.get("AGY_LS_EXE") or agy.hub.exe or ""
+    hub = agy.hub
     rows = [
-        ("language server", f"pid {agy.hub.pid} · v{agy.hub.version or '?'} · 127.0.0.1:{agy.hub.port}", True),
+        ("language server", f"{hub.product} · pid {hub.pid} · v{hub.version or '?'} · 127.0.0.1:{hub.port}", True),
         ("agentapi binary", exe or "not found (set AGY_LS_EXE)", bool(exe) and os.path.isfile(exe)),
         ("conversations", f"{len(convs)} ({running} running)", True),
         ("csrf token", "found (never printed)", True),
     ]
+    others = [h for h in discover_all() if h.port != hub.port]
+    if others:
+        rows.append(("other hubs", ", ".join(f"{h.product}:{h.port}" for h in others) + "  (pick with --hub)", True))
     if a.json:
         print(json.dumps({k: dict(ok=ok, detail=d) for k, d, ok in rows}, indent=1))
         return
@@ -301,6 +305,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="agy-connect",
         description="Read, watch and talk to your Antigravity desktop agents from any terminal, script or AI harness.",
         epilog=f"<conversation> is a full id, an id prefix, a title substring, or '{LATEST}'.")
+    p.add_argument("--hub", metavar="NAME|PORT", help="which running language server to use when there are "
+                   "several (product name such as antigravity or antigravity-cli, or a port; default: the app)")
     p.add_argument("--version", action="version", version=f"agy-connect {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
 
@@ -373,6 +379,11 @@ def main(argv: Optional[List[str]] = None) -> None:
         except (AttributeError, ValueError):
             pass
     p = build_parser()
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv:
+        p.print_help()
+        return
     # argparse cannot split one nargs="*" positional around an option ("send ID --from X hello"),
     # so words it leaves over become part of the message for send/ask/new.
     a, extra = p.parse_known_args(argv)
@@ -386,7 +397,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         return
     try:
         handler = globals()[f"cmd_{a.cmd}"]
-        handler(Agy(), a)
+        handler(Agy(discover(a.hub)), a)
     except AgyError as e:
         print(f"{ERR.fg('203', 'agy-connect:')} {e}", file=sys.stderr)
         sys.exit(2)

@@ -67,6 +67,37 @@ class ResolveTests(FakeAppCase):
             with self.assertRaisesRegex(AgyError, "no running Antigravity"):
                 core.discover()
 
+    def test_hub_selection(self):
+        port = self.srv.server_address[1]
+        with open(os.path.join(self.home, "daemon", "hub_7.json"), "w") as fh:
+            json.dump(dict(pid=os.getpid(), httpPort=7, csrfToken="other"), fh)
+        self.assertEqual({h.port for h in core.discover_all()}, {port, 7})
+        self.assertEqual(core.discover("7").port, 7)
+        with mock.patch.dict(os.environ, {"AGY_CONNECT_HUB": str(port)}):
+            self.assertEqual(core.discover().port, port)
+        with self.assertRaisesRegex(AgyError, "no live hub matches 'nope'"):
+            core.discover("nope")
+
+    def test_no_arguments_prints_help(self):
+        code, out, _ = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertIn("usage: agy-connect", out)
+
+
+class ProcessTests(unittest.TestCase):
+    """The real process check, unmocked, on whatever OS runs the tests."""
+
+    def test_own_process_is_alive_with_its_executable(self):
+        alive, exe = core._proc_info(os.getpid())
+        self.assertTrue(alive)
+        self.assertTrue(exe and os.path.isfile(exe), exe)
+
+    def test_exited_process_is_not_alive(self):
+        import subprocess
+        p = subprocess.Popen([sys.executable, "-c", "pass"])
+        p.wait()
+        self.assertEqual(core._proc_info(p.pid)[0], False)
+
 
 class ReadTests(FakeAppCase):
     def test_read_hides_thinking_and_labels_roles(self):
@@ -110,6 +141,19 @@ class MessagingTests(FakeAppCase):
         res = Agy().ask("release", "slow one", timeout=0.4)
         self.assertTrue(res["timed_out"])
         self.assertEqual(res["reply"], "")
+
+    def test_ask_ignores_work_finished_before_the_message(self):
+        deliver = self.app.deliver
+
+        def busy_then_deliver(cid, body):
+            with self.app.lock:  # the agent wraps up earlier work just before our message lands
+                self.app.convs[cid]["steps"].append(
+                    fake_ls.step("PLANNER_RESPONSE", plannerResponse=dict(response="earlier task finished")))
+            deliver(cid, body)
+
+        self.app.deliver = busy_then_deliver
+        res = Agy().ask("release", "and you?", timeout=10)
+        self.assertEqual(res["replies"], ["echo: and you?"])
 
     def test_new_with_wait(self):
         code, out, _ = self.run_cli("new", "--title", "Fresh", "--wait", "say hi")

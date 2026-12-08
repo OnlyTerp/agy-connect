@@ -2,6 +2,6 @@
 
 __version__ = "0.1.0"
 
-from .core import Agy, AgyError, discover  # noqa: E402
+from .core import Agy, AgyError, Hub, discover, discover_all  # noqa: E402
 
-__all__ = ["Agy", "AgyError", "discover", "__version__"]
+__all__ = ["Agy", "AgyError", "Hub", "discover", "discover_all", "__version__"]

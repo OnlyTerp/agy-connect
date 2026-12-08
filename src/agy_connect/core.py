@@ -1,7 +1,7 @@
 """Client for the Antigravity desktop app's local language server.
 
-* Discovery: a running language server writes ``~/.gemini/antigravity/daemon/hub_<port>.json``
-  with its pid, HTTP port and a CSRF token.
+* Discovery: a running language server writes ``~/.gemini/<product>/daemon/hub_<port>.json``
+  with its pid, HTTP port and a CSRF token (``antigravity`` is the desktop app).
 * Reads: ConnectRPC JSON calls to ``127.0.0.1:<port>`` (``LanguageServerService``).
 * Writes: the app's own ``language_server agentapi send-message / new-conversation`` command,
   the same path Antigravity agents use to message each other.
@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Callable, Dict, Iterator, List, Optional
+from typing import Callable, Iterator, List, Optional
 
 SERVICE = "exa.language_server_pb.LanguageServerService"
 IS_WIN = os.name == "nt"
@@ -41,8 +41,11 @@ class AgyError(Exception):
     """A user-facing failure: no app running, unknown conversation, RPC error."""
 
 
-def agy_home() -> str:
-    return os.environ.get("AGY_HOME") or os.path.join(os.path.expanduser("~"), ".gemini", "antigravity")
+def _daemon_dirs() -> List[str]:
+    home = os.environ.get("AGY_HOME")
+    if home:
+        return [os.path.join(home, "daemon")]
+    return glob.glob(os.path.join(os.path.expanduser("~"), ".gemini", "*", "daemon"))
 
 
 # --------------------------------------------------------------------------- processes
@@ -97,34 +100,56 @@ else:
 class Hub:
     """One live language server. The token is kept out of repr()."""
 
-    __slots__ = ("pid", "port", "version", "exe", "file", "_csrf")
+    __slots__ = ("pid", "port", "version", "exe", "product", "home", "_csrf")
 
-    def __init__(self, pid: int, port: int, csrf: str, version: str = "", exe: Optional[str] = None, file: str = ""):
-        self.pid, self.port, self._csrf, self.version, self.exe, self.file = pid, port, csrf, version, exe, file
+    def __init__(self, pid: int, port: int, csrf: str, version: str = "", exe: Optional[str] = None,
+                 product: str = "", home: str = ""):
+        self.pid, self.port, self._csrf, self.version = pid, port, csrf, version
+        self.exe, self.product, self.home = exe, product, home
 
     def __repr__(self) -> str:
-        return f"Hub(pid={self.pid}, port={self.port}, version={self.version!r})"
+        return f"Hub(product={self.product!r}, pid={self.pid}, port={self.port}, version={self.version!r})"
 
 
-def discover() -> Hub:
-    """Find the most recently started live Antigravity language server."""
+def discover_all() -> List[Hub]:
+    """Every live language server: the desktop app first, then the most recently started."""
     found = []
-    for f in glob.glob(os.path.join(agy_home(), "daemon", "hub_*.json")):
-        try:
-            with open(f, encoding="utf-8") as fh:
-                h = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        pid, port, csrf = h.get("pid"), h.get("httpPort"), h.get("csrfToken")
-        if not (isinstance(pid, int) and port and csrf):
-            continue
-        alive, exe = _proc_info(pid)
-        if not alive or (exe and "language_server" not in os.path.basename(exe).lower()):
-            continue  # stale hub file, or its pid now belongs to another program
-        found.append((os.path.getmtime(f), Hub(pid, int(port), csrf, h.get("lsVersion", ""), exe, f)))
-    if not found:
+    for d in _daemon_dirs():
+        home = os.path.dirname(d)
+        product = os.path.basename(home)
+        for f in glob.glob(os.path.join(d, "hub_*.json")):
+            try:
+                if not os.path.isfile(f):
+                    continue
+                with open(f, encoding="utf-8") as fh:
+                    h = json.load(fh)
+                mtime = os.path.getmtime(f)
+            except (OSError, ValueError):
+                continue
+            pid, port, csrf = h.get("pid"), h.get("httpPort"), h.get("csrfToken")
+            if not (isinstance(pid, int) and isinstance(port, int) and isinstance(csrf, str) and csrf):
+                continue
+            alive, exe = _proc_info(pid)
+            if not alive or (exe and "language_server" not in os.path.basename(exe).lower()):
+                continue  # stale hub file, or its pid now belongs to another program
+            found.append((product != "antigravity", -mtime,
+                          Hub(pid, port, csrf, str(h.get("lsVersion", "")), exe, product, home)))
+    found.sort(key=lambda t: t[:2])
+    return [t[2] for t in found]
+
+
+def discover(select: Optional[str] = None) -> Hub:
+    """Pick a live language server: ``select`` (or $AGY_CONNECT_HUB) is a product name, port or pid."""
+    hubs = discover_all()
+    if not hubs:
         raise AgyError("no running Antigravity app found. Start Antigravity, then retry.")
-    return max(found, key=lambda t: t[0])[1]
+    select = select or os.environ.get("AGY_CONNECT_HUB")
+    if not select:
+        return hubs[0]
+    for h in hubs:
+        if select in (h.product, str(h.port), str(h.pid)):
+            return h
+    raise AgyError(f"no live hub matches {select!r}; live: " + ", ".join(f"{h.product}:{h.port}" for h in hubs))
 
 
 # --------------------------------------------------------------------------- formatting helpers
@@ -295,7 +320,7 @@ class Agy:
 
     def _transcript(self, cid: str, full: bool, why: str = "") -> List[dict]:
         """Fallback when the RPC fails: the app's own on-disk compact transcript."""
-        path = os.path.join(agy_home(), "brain", cid, ".system_generated", "logs", "transcript.jsonl")
+        path = os.path.join(self.hub.home, "brain", cid, ".system_generated", "logs", "transcript.jsonl")
         roles = {"USER_INPUT": "user", "PLANNER_RESPONSE": "agent", "SYSTEM_MESSAGE": "system", "RUN_COMMAND": "command"}
         rows = []
         try:
@@ -342,13 +367,33 @@ class Agy:
         m = _UUID_RE.search(out)
         return dict(id=m.group(0) if m else "", output=out)
 
-    def wait_reply(self, cid: str, base: int, timeout: float = 600.0, interval: float = 1.5,
-                   progress: Optional[Callable[[dict, float], None]] = None) -> dict:
-        """Block until the conversation goes idle after answering, then return the agent's new text."""
-        t0, seen_busy, timed_out = time.monotonic(), False, False
+    def _since(self, cid: str, base: int, marker: Optional[str]) -> Optional[List[dict]]:
+        """Finished steps after ``base``; with ``marker``, only those after the message carrying it.
+
+        None means the marked message has not shown up in the conversation yet.
+        """
+        raw = self.raw_steps(cid, base)
+        start = 0
+        if marker:
+            start = next((i + 1 for i, s in enumerate(raw)
+                          if marker in (s.get("systemMessage") or {}).get("message", "")), -1)
+            if start < 0:
+                return None
+        return [n for i, s in enumerate(raw[start:], base + start)
+                if not _busy_step(s) and (n := normalize(s, i, full=True))]
+
+    def wait_reply(self, cid: str, base: int, marker: Optional[str] = None, timeout: float = 600.0,
+                   interval: float = 0.75, progress: Optional[Callable[[dict, float], None]] = None) -> dict:
+        """Block until the agent has answered and gone idle, then return its new text.
+
+        ``base`` is the step count before the message was sent; ``marker`` is the sent text, so that
+        work the agent was already doing is not mistaken for the answer.
+        """
+        t0, seen_busy, idle_polls, unmarked_polls, timed_out = time.monotonic(), False, 0, 0, False
+        marker = marker.strip() if marker else None
+        new: List[dict] = []
         while True:
-            elapsed = time.monotonic() - t0
-            if elapsed > timeout:
+            if time.monotonic() - t0 > timeout:
                 timed_out = True
                 break
             time.sleep(interval)
@@ -356,14 +401,21 @@ class Agy:
             if progress:
                 progress(c, time.monotonic() - t0)
             if c["status"] != "IDLE":
-                seen_busy = True
+                seen_busy, idle_polls = True, 0
                 continue
-            if c["steps"] > base and (seen_busy or any(
-                    not _busy_step(s) and (n := normalize(s, 0)) and n["role"] == "agent"
-                    for s in self.raw_steps(cid, base))):
+            since = self._since(cid, base, marker)
+            if since is None:
+                unmarked_polls += 1
+                if unmarked_polls >= 4:  # the app stored the message in a form we do not recognise
+                    marker = None
+                continue
+            new, idle_polls = since, idle_polls + 1
+            # Done once a text answer is there. An agent that only ran tools is done after it was
+            # seen working and then stayed idle for two polls (it may pause between turns).
+            if any(s["role"] == "agent" for s in new) or (seen_busy and idle_polls >= 2):
                 break
-        new = [n for i, s in enumerate(self.raw_steps(cid, base))
-               if not _busy_step(s) and (n := normalize(s, base + i, full=True))]
+        if timed_out:
+            new = self._since(cid, base, marker) or []
         replies = [s["text"] for s in new if s["role"] == "agent"]
         return dict(conversation=cid, reply=replies[-1] if replies else "", replies=replies,
                     new_steps=len(new), seconds=round(time.monotonic() - t0, 1), timed_out=timed_out)
@@ -372,8 +424,9 @@ class Agy:
             progress: Optional[Callable[[dict, float], None]] = None) -> dict:
         """Send a message and wait for the agent's answer."""
         conv = self.resolve(ident)
-        self.send(conv, text, sender)
-        res = self.wait_reply(conv["id"], conv["steps"], timeout=timeout, progress=progress)
+        body = check_text(frame(text, sender))
+        self.agentapi("send-message", "--", conv["id"], body)
+        res = self.wait_reply(conv["id"], conv["steps"], marker=body, timeout=timeout, progress=progress)
         res["title"] = conv["title"]
         return res
 
