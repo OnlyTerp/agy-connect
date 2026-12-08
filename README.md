@@ -42,7 +42,7 @@ Open Antigravity, then check the connection:
 
 ```console
 $ agy-connect doctor
-  ✓ language server  pid 41872 · v2.36.0 · 127.0.0.1:54373
+  ✓ language server  antigravity · pid 41872 · v2.36.0 · 127.0.0.1:51234
   ✓ agentapi binary  C:\Users\you\AppData\Local\Programs\Antigravity\resources\bin\language_server.exe
   ✓ conversations    42 (1 running)
   ✓ csrf token       found (never printed)
