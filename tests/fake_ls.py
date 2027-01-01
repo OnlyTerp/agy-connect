@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = "csrf-SECRET-0123456789"
 SERVICE = "/exa.language_server_pb.LanguageServerService/"
+PRODUCT_SERVICE = "/product.v1.ConversationService/"
 FRAME_RE = re.compile(r"^\[from .+? via agy-connect[^\]\n]*\]\n")
 
 
@@ -32,6 +33,7 @@ class FakeApp:
         self.reply_delay = reply_delay
         self.received = []  # raw message bodies delivered by agentapi
         self.convs = {}
+        self.product_convs = []  # optional ListConversations entries (including sleeping/unloaded)
         self.add("aaaa1111-0000-4000-8000-000000000001", "Refactor the parser", [
             step("USER_INPUT", userInput=dict(userResponse="clean up parser.py")),
             step("PLANNER_RESPONSE", plannerResponse=dict(toolCalls=[dict(name="view_file")])),
@@ -94,9 +96,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        app = self.server.app
+        if self.path.startswith(PRODUCT_SERVICE):
+            if self.headers.get("x-antigravity-csrf-token") != TOKEN:
+                return self._send(401, {"error": "bad csrf"})
+            pmethod = self.path[len(PRODUCT_SERVICE):]
+            if pmethod == "ListConversations":
+                if not app.product_convs:
+                    return self._send(404, {"error": "not configured"})
+                return self._send(200, {"conversations": list(app.product_convs)})
+            return self._send(404, {"error": f"no method {pmethod}"})
         if self.headers.get("x-codeium-csrf-token") != TOKEN:
             return self._send(401, {"error": "bad csrf"})
-        app = self.server.app
         if self.path == "/fake/agentapi":
             return self._agentapi(app, body["argv"])
         method = self.path[len(SERVICE):] if self.path.startswith(SERVICE) else ""

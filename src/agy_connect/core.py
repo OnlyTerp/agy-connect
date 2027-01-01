@@ -23,6 +23,7 @@ import urllib.request
 from typing import Callable, Iterator, List, Optional
 
 SERVICE = "exa.language_server_pb.LanguageServerService"
+PRODUCT_SERVICE = "product.v1.ConversationService"
 IS_WIN = os.name == "nt"
 _NO_WINDOW = 0x08000000 if IS_WIN else 0
 # Windows caps a whole command line at 32,767 chars; Linux caps a single argument at 128 KiB.
@@ -260,6 +261,26 @@ class Agy:
             raise AgyError(f"{method}: {e}") from None
         return json.loads(raw or b"{}")
 
+    def product_rpc(self, method: str, body: Optional[dict] = None, timeout: float = 15.0) -> dict:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.hub.port}/{PRODUCT_SERVICE}/{method}",
+            data=json.dumps(body or {}).encode(),
+            headers={
+                "Content-Type": "application/json",
+                "Connect-Protocol-Version": "1",
+                "x-antigravity-csrf-token": self.hub._csrf,
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read()
+        except urllib.error.HTTPError as e:
+            detail = self._redact(e.read()[:300].decode(errors="replace"))
+            raise AgyError(f"{method}: HTTP {e.code} {detail}") from None
+        except (urllib.error.URLError, OSError) as e:
+            raise AgyError(f"{method}: {e}") from None
+        return json.loads(raw or b"{}")
+
     def _agentapi_argv(self) -> List[str]:
         exe = os.environ.get("AGY_LS_EXE") or self.hub.exe
         if not exe or not os.path.isfile(exe):
@@ -281,9 +302,100 @@ class Agy:
         return out
 
     # conversations --------------------------------------------------------
+    def _list_product_conversations(self) -> List[dict]:
+        import tempfile
+        cache_path = os.path.join(tempfile.gettempdir(), f"pc_mcp_agy_full_{self.hub.pid}.json")
+        cached_map = None
+        try:
+            if os.path.isfile(cache_path) and (time.time() - os.path.getmtime(cache_path)) < 180.0:
+                with open(cache_path, "r", encoding="utf-8") as fh:
+                    loaded = json.load(fh)
+                if isinstance(loaded, list):
+                    cached_map = {
+                        str(x.get("id") or "").strip().lower(): x
+                        for x in loaded
+                        if isinstance(x, dict) and x.get("id")
+                    }
+        except Exception:
+            cached_map = None
+        if cached_map is not None:
+            recent = self.product_rpc("ListConversations", {"pageSize": 50}).get("conversations") or []
+            for item in recent:
+                cid = str(item.get("id") or "").strip().lower()
+                if cid:
+                    cached_map[cid] = item
+            return list(cached_map.values())
+        out: List[dict] = []
+        token = ""
+        for _ in range(10):
+            body: dict = {"pageSize": 500}
+            if token:
+                body["pageToken"] = token
+            resp = self.product_rpc("ListConversations", body)
+            out.extend(resp.get("conversations") or [])
+            token = str(resp.get("nextPageToken") or "").strip()
+            if not token:
+                break
+        if out:
+            try:
+                tmp = cache_path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(out, fh)
+                os.replace(tmp, cache_path)
+            except Exception:
+                pass
+        return out
+
     def conversations(self) -> List[dict]:
-        raw = self.rpc("GetAllCascadeTrajectories").get("trajectorySummaries", {})
-        return sorted((_conv(k, v) for k, v in raw.items()), key=lambda c: c["modified"], reverse=True)
+        traj_map = self.rpc("GetAllCascadeTrajectories").get("trajectorySummaries", {}) or {}
+        try:
+            prod_items = self._list_product_conversations()
+        except AgyError:
+            prod_items = []
+        merged: dict = {}
+        for c in prod_items:
+            cid = str(c.get("id") or "").strip()
+            if not cid:
+                continue
+            meta = c.get("metadata") or {}
+            root_id = str(meta.get("rootConversationId") or "").strip()
+            if root_id and root_id != cid:
+                continue  # skip subagent conversations
+            v = traj_map.get(cid) or {}
+            t_meta = v.get("trajectoryMetadata") or {}
+            t_root = str(t_meta.get("rootConversationId") or "").strip()
+            if t_root and t_root != cid:
+                continue
+            state_obj = c.get("state") or {}
+            ann = c.get("annotations") or {}
+            v_ann = v.get("annotations") or {}
+            uri = ((v.get("workspaces") or [{}])[0] or {}).get("workspaceFolderAbsoluteUri", "")
+            proj_id = str(meta.get("projectId") or "").strip()
+            workspace = (
+                urllib.parse.unquote(uri.rstrip("/").rsplit("/", 1)[-1])
+                if uri
+                else ("" if proj_id in ("", "outside-of-project") else proj_id)
+            )
+            run_state = _strip(str(state_obj.get("runState") or ""), "RUN_STATE_")
+            status = run_state or _strip(str(v.get("status") or ""), "CASCADE_RUN_STATUS_") or "UNKNOWN"
+            merged[cid] = dict(
+                id=cid,
+                title=ann.get("title") or v_ann.get("title") or v.get("summary") or "",
+                status=status,
+                steps=int(v.get("stepCount", 0) or 0),
+                modified=str(state_obj.get("updateTime") or v.get("lastModifiedTime") or ""),
+                created=str(meta.get("createTime") or v.get("createdTime") or ""),
+                workspace=workspace,
+            )
+        for cid, v in traj_map.items():
+            if cid in merged:
+                continue
+            t_meta = v.get("trajectoryMetadata") or {}
+            t_root = str(t_meta.get("rootConversationId") or "").strip()
+            if t_root and t_root != cid:
+                continue
+            merged[cid] = _conv(cid, v)
+        return sorted(merged.values(), key=lambda c: c["modified"], reverse=True)
 
     def resolve(self, ident: str) -> dict:
         """Accept a full id, ``latest``, an id prefix, or a case-insensitive title substring."""
