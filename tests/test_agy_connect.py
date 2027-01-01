@@ -83,6 +83,34 @@ class ResolveTests(FakeAppCase):
         self.assertEqual(code, 0)
         self.assertIn("usage: agy-connect", out)
 
+    def test_list_conversations_includes_sleeping_and_excludes_subagents(self):
+        sleeping_id = "cccc4444-0000-4000-8000-000000000004"
+        subagent_id = "dddd5555-0000-4000-8000-000000000005"
+        self.app.product_convs = [
+            {
+                "id": sleeping_id,
+                "metadata": {"createTime": "2026-01-01T08:00:00Z", "projectId": "outside-of-project",
+                             "rootConversationId": sleeping_id},
+                "annotations": {"title": "Sleeping Feature Chat", "pinned": True},
+                "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2026-01-03T00:00:00Z"},
+            },
+            {
+                "id": subagent_id,
+                "metadata": {"createTime": "2026-01-01T09:00:00Z", "rootConversationId": sleeping_id},
+                "annotations": {"title": "Hidden Subagent"},
+                "state": {"runState": "RUN_STATE_RUNNING", "updateTime": "2026-01-03T01:00:00Z"},
+            },
+        ]
+        agy = Agy()
+        convs = agy.conversations()
+        ids = [c["id"] for c in convs]
+        self.assertIn(sleeping_id, ids)
+        self.assertNotIn(subagent_id, ids)
+        hit = agy.resolve("Sleeping Feature")
+        self.assertEqual(hit["id"], sleeping_id)
+        self.assertEqual(hit["status"], "IDLE")
+        self.assertEqual(agy.resolve("cccc4444")["title"], "Sleeping Feature Chat")
+
 
 class ProcessTests(unittest.TestCase):
     """The real process check, unmocked, on whatever OS runs the tests."""
@@ -231,3 +259,38 @@ class McpTests(FakeAppCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_list_product_conversations_two_tier_cache(tmp_path, monkeypatch):
+    import json, os, tempfile
+    from types import SimpleNamespace
+    from agy_connect.core import Agy
+
+    calls = []
+    class DummyAgy(Agy):
+        def __init__(self):
+            self.hub = SimpleNamespace(pid=99999123)
+        def product_rpc(self, method, body=None, timeout=10.0):
+            calls.append((method, dict(body or {})))
+            if body and body.get("pageSize") == 50:
+                return {"conversations": [{"id": "c-2", "title": "updated"}]}
+            return {"conversations": [{"id": "c-1", "title": "one"}, {"id": "c-2", "title": "old"}]}
+
+    cache_file = os.path.join(tempfile.gettempdir(), "pc_mcp_agy_full_99999123.json")
+    try:
+        if os.path.exists(cache_file):
+            os.remove(cache_file)
+        a = DummyAgy()
+        cold = a._list_product_conversations()
+        assert len(cold) == 2
+        assert calls[0][1]["pageSize"] == 500
+        assert os.path.isfile(cache_file)
+
+        warm = a._list_product_conversations()
+        assert calls[1][1]["pageSize"] == 50
+        by_id = {c["id"]: c["title"] for c in warm}
+        assert by_id["c-1"] == "one"
+        assert by_id["c-2"] == "updated"
+    finally:
+        if os.path.exists(cache_file):
+            os.remove(cache_file)
